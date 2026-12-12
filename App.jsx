@@ -20,16 +20,17 @@ export default function PdfReader() {
   const inputRef = useRef(null);
 
   useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      setWidth(entry.contentRect.width);
+    if (!containerRef.current) return;
+
+    const observer = new ResizeObserver((entries) => {
+      const newWidth = entries[0].contentRect.width;
+      setWidth(newWidth);
     });
 
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
+    observer.observe(containerRef.current);
 
     return () => observer.disconnect();
-  }, []);
+  }, [file]);
 
   function handleFileChange(event) {
     const selectedFile = event.target.files?.[0];
@@ -59,8 +60,8 @@ export default function PdfReader() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-100 p-3 sm:p-6">
-      <div className="mx-auto max-w-4xl space-y-4">
+    <main className="min-h-screen w-full overflow-x-hidden bg-gray-100 p-2 sm:p-6">
+      <div className="mx-auto w-full max-w-4xl space-y-3">
 
         {!file ? (
           <div className="flex min-h-[70vh] flex-col items-center justify-center rounded-2xl bg-white p-6 shadow-sm">
@@ -91,8 +92,8 @@ export default function PdfReader() {
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between rounded-xl bg-white p-3 shadow-sm">
-              <div className="min-w-0">
+            <div className="flex w-full items-center justify-between rounded-xl bg-white p-3 shadow-sm">
+              <div className="min-w-0 flex-1">
                 <h1 className="truncate text-sm font-semibold">
                   {file.name}
                 </h1>
@@ -106,7 +107,7 @@ export default function PdfReader() {
 
               <button
                 onClick={handleClose}
-                className="ml-3 rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium"
+                className="ml-3 shrink-0 rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium"
               >
                 Cerrar
               </button>
@@ -114,38 +115,44 @@ export default function PdfReader() {
 
             <div
               ref={containerRef}
-              className="overflow-hidden rounded-xl bg-gray-300 p-2"
+              className="w-full overflow-hidden rounded-xl bg-gray-300 p-1 sm:p-3"
             >
-              <Document
-                file={file}
-                onLoadSuccess={({ numPages }) => {
-                  setNumPages(numPages);
-                }}
-                onLoadError={(error) => {
-                  console.error(error);
-                  alert("No se pudo abrir el PDF.");
-                  handleClose();
-                }}
-                loading={
-                  <p className="p-8 text-center text-gray-600">
-                    Cargando PDF...
-                  </p>
-                }
-              >
-                {Array.from({ length: numPages }, (_, index) => (
-                  <div
-                    key={index}
-                    className="mb-3 flex justify-center"
-                  >
-                    <Page
-                      pageNumber={index + 1}
-                      width={width > 0 ? width - 16 : undefined}
-                      renderTextLayer
-                      renderAnnotationLayer={false}
-                    />
-                  </div>
-                ))}
-              </Document>
+              {width > 0 && (
+                <Document
+                  file={file}
+                  onLoadSuccess={({ numPages }) => {
+                    setNumPages(numPages);
+                  }}
+                  onLoadError={(error) => {
+                    console.error(error);
+                    alert("No se pudo abrir el PDF.");
+                    handleClose();
+                  }}
+                  loading={
+                    <p className="p-8 text-center text-gray-600">
+                      Cargando PDF...
+                    </p>
+                  }
+                >
+                  {Array.from({ length: numPages }, (_, index) => (
+                    <div
+                      key={index}
+                      className="mb-2 flex w-full justify-center overflow-hidden"
+                    >
+                      <Page
+                        pageNumber={index + 1}
+                        width={Math.floor(width - 8)}
+                        renderTextLayer={true}
+                        renderAnnotationLayer={false}
+                        className="max-w-full"
+                        loading={
+                          <div className="h-96 w-full animate-pulse bg-white" />
+                        }
+                      />
+                    </div>
+                  ))}
+                </Document>
+              )}
             </div>
           </>
         )}
